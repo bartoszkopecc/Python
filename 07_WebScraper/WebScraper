@@ -1,0 +1,33 @@
+#from selenium import webdriver
+#import pytest
+"""
+@pytest.mark.selenium
+def test_selenium():
+    driver=webdriver.Edge()
+    driver.get("https://www.google.pl/")
+    assert driver.title=="Selenium"
+    driver.quit()
+  """
+
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.common.keys import Keys
+import pyautogui
+
+driver=webdriver.Edge()
+driver.get("https://google.com")
+
+
+search=driver.find_element("id",'L2AGLb')
+search.send_keys(Keys.RETURN)
+search=driver.find_element("name","q")
+search.click
+search.send_keys('Dane')
+search.send_keys(Keys.RETURN)
+
+input()
+
+#driver.close()
+

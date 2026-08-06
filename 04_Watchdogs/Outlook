@@ -1,0 +1,40 @@
+import win32com.client
+import pythoncom
+import time
+
+# Klasa musi dziedziczyć po odpowiednim obiekcie, żeby "rozmawiać" z COM
+class OutlookHandler:
+    def OnItemAdd(self, item):
+        try:
+            print(f"--> COŚ WPADŁO! Tytuł: {item.Subject}")
+            if "test" in item.Subject.lower():
+                print(f"!!! ALARM !!! Znaleziono: {item.Subject}")
+        except Exception as e:
+            print(f"Błąd wewnątrz: {e}")
+
+def watch_inbox():
+    # Używamy DispatchEx dla czystej sesji
+    outlook = win32com.client.DispatchEx("Outlook.Application")
+    ns = outlook.GetNamespace("MAPI")
+    inbox = ns.GetDefaultFolder(6)
+    
+    try:
+        target_folder = inbox.Folders["Moje"]
+        print(f"Połączono z: {target_folder.Name}")
+        
+        # Łączymy folder ze zdarzeniami w JEDNEJ linijce (metoda stabilniejsza)
+        # To automatycznie powiąże zdarzenia z klasą OutlookHandler
+        messages = win32com.client.DispatchWithEvents(target_folder.Items, OutlookHandler)
+        
+        print("Nasłuchiwanie aktywne... Spróbuj teraz przeciągnąć maila.")
+        
+        # Pętla, która naprawdę "pępuje" wiadomości systemowe
+        while True:
+            pythoncom.PumpWaitingMessages()
+            time.sleep(0.1)
+            
+    except Exception as e:
+        print(f"Błąd konfiguracji: {e}")
+
+if __name__ == "__main__":
+    watch_inbox()

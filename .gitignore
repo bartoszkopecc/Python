@@ -1,0 +1,14 @@
+# Cache Pythona
+__pycache__/
+*.pyc
+
+# Narzędzia i testy
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Konfiguracja VS Code
+*.code-workspace
+.vscode/
+
+#Konfiguracje do plików typu .env
+.env

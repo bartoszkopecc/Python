@@ -1,0 +1,27 @@
+import sys
+from pathlib import Path
+from sqlalchemy import text
+
+root_dir = Path(__file__).resolve().parent.parent
+sys.path.append(str(root_dir))
+
+from SQL_Config import get_engine
+
+def main():
+    engine=get_engine()
+    if engine:
+        try:
+            with engine.connect() as connection:
+                query=text("Select * from !! YourTable !!")
+                result=connection.execute(query)   
+                print("--- Results ---")
+                for row in result:
+                    print(row)
+
+        except Exception as e:
+            print(f"An error occurred while executing the query: {e}")
+    else:
+        print("Failed to retrieve the database connection engine.")
+
+if __name__=="__main__":
+    main()
