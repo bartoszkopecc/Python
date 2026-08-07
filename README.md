@@ -12,6 +12,7 @@ A repository containing my projects, scripts, and exercises developed while lear
 *   **`05_SQLQuerys/`** – SQL queries, working with relational databases, and Python-SQL integration.
 *   **`06_Clean_and_extract/`** – Custom scripts dedicated to data extraction, parsing, and data cleaning pipelines.
 *   **`07_WebScraper/`** – Web scraping scripts used to automatically fetch and parse data from websites.
+*   **`09_Jira/`** & **`Outlook_Day_Planner`** - Desktop application to plan your work day simultaneously in JIRA and Outlook
 
 ---
 
