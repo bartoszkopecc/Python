@@ -120,28 +120,6 @@ class JobPlanner(ctk.CTk):
                 lbl_error.pack(pady=20)
                 print(f"Pełny błąd logowania do Jira: {e}")
 
-    def aktualizuj_licznik_czasu(self):
-        suma_minut = 0
-        for klucz, input_field in self.pola_czasu.items():
-            wartosc = input_field.get()
-            if wartosc.isdigit():
-                suma_minut += int(wartosc)
-        
-        self.zaplanowane_minuty = suma_minut
-        godziny = suma_minut / 60
-        zostalo_godzin = (self.MAX_MINUT - suma_minut) / 60
-
-        self.label_status.configure(text=f"Zaplanowano: {godziny:.1f} / 7.0 godz (Zostało: {zostalo_godzin:.1f} godz)")
-
-        if 0 < self.zaplanowane_minuty <= self.MAX_MINUT:
-            self.btn_generuj.configure(state="normal", fg_color="#1f538d")
-            self.label_status.configure(text_color="white")
-        elif self.zaplanowane_minuty > self.MAX_MINUT:
-            self.btn_generuj.configure(state="disabled", fg_color="gray")
-            self.label_status.configure(text_color="#e74c3c")
-        else:
-            self.btn_generuj.configure(state="disabled")
-
     def dodaj_staly_blok(self, nazwa, czas_str):
         """Dodaje do kalendarza niezmienny blok jak obiad czy planowanie"""
         wiersz = ctk.CTkFrame(self.lista_box_plan, fg_color="#27ae60")
