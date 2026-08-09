@@ -6,13 +6,19 @@ A repository containing my projects, scripts, and exercises developed while lear
 
 ## 📁 Repository Structure
 
-*   **`01_Hello/`** – First steps, environment setup, and basic Python syntax.
-*   **`02_Pandas/`** & **`03_Pandas_cd/`** – Data analysis, cleaning, and manipulation using the Pandas library.
-*   **`04_Watchdogs/`** – Task automation and file system event monitoring.
-*   **`05_SQLQuerys/`** – SQL queries, working with relational databases, and Python-SQL integration.
-*   **`06_Clean_and_extract/`** – Custom scripts dedicated to data extraction, parsing, and data cleaning pipelines.
-*   **`07_WebScraper/`** – Web scraping scripts used to automatically fetch and parse data from websites.
-*   **`09_Jira/`** & **`Outlook_Day_Planner`** - Desktop application to plan your work day simultaneously in JIRA and Outlook
+<!-- START_PROJECTS -->
+*   **`01_Hello/`** – 01 - Hello World
+*   **`02_Pandas/`** – 02 - Introduction to Pandas
+*   **`03_Pandas_cd/`** – 03 - Introduction to Pandas
+*   **`04_Watchdogs/`** – 04 - Outlook Email Watchdog
+*   **`05_SQLQuerys/`** – 05 - SQL Queries & Python Integration
+*   **`06_Clean_and_extract/`** – 06 - SQL Data Warehouse Dependency Matrix
+*   **`07_WebScraper/`** – 07 - Google Automation Web Scraper
+*   **`08_SQL_Config/`** – 🔑 Database Configuration
+*   **`09_JobPlanner/`** – 09 - Jira & Outlook Day Planner
+*   **`10_DBOView_Analyser/`** – 09 - SQL View ERD Diagram Generator
+*   **`11_SQLGenerator/`** – 10 - Intelligent SQL Query Builder & Data Lineage Analyzer
+<!-- END_PROJECTS -->
 
 ---
 

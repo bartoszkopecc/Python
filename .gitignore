@@ -9,6 +9,9 @@ __pycache__/
 # Konfiguracja VS Code
 *.code-workspace
 .vscode/
-test.py
+
 #Konfiguracje do plików typu .env
 .env
+
+# Skrypty automatyzujące repozytorium
+update_readme.py
