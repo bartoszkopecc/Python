@@ -26,5 +26,5 @@ pip install streamlit networkx sqlalchemy pyodbc python-dotenv
 ## 🚀 How to Run
 Navigate to the root directory containing the project folder and launch the web server via Streamlit CLI:
 ```bash
-streamlit run app.py
+streamlit run SQLGenerator.py
 ```

@@ -8,9 +8,10 @@ import re
 from collections import defaultdict
 from sqlalchemy import create_engine, text
 
-script=Path(__file__).resolve().parent
-env=script / '.env'
-load_dotenv(dotenv_path=env,override=True) 
+# Resolve script path and load environment variables
+script = Path(__file__).resolve().parent
+env = script / '.env'
+load_dotenv(dotenv_path=env, override=True) 
 
 # Set up the Streamlit page configuration
 st.set_page_config(page_title="SQL Query Builder", page_icon="🪄", layout="wide")
@@ -18,11 +19,9 @@ st.set_page_config(page_title="SQL Query Builder", page_icon="🪄", layout="wid
 # 1. DATABASE METADATA EXTRACTION FUNCTION (Fetches View columns and Procedure definitions)
 @st.cache_data
 def load_database_metadata():
-    #=== GET SQL Credentials from .env ===#
-    driver=os.getenv("DB_DRIVER")
-    server=os.getenv("DB_SERVER")
-    database=os.getenv("DB_NAME")
-    
+    driver = os.getenv("DB_DRIVER")
+    server = os.getenv("DB_SERVER")
+    database = os.getenv("DB_NAME")
     connection_url = f"mssql+pyodbc://@{server}/{database}?driver={driver}&trusted_connection=yes"
     
     try:
@@ -103,26 +102,17 @@ def main():
     for proc_name, proc_code in procedury_struktura.items():
         if proc_code:
             code_lower = proc_code.lower()
-            
-            # Register the procedure as a valid node in the graph
             G.add_node(proc_name)
             
-            # Advanced Regex: Find the VERY FIRST view mentioned strictly after the FROM clause (Primary View)
-            # It looks for FROM followed by optional spaces, brackets, schemas, and grabs the view name
             from_match = re.search(r"from\s+(?:\[?[a-zA-Z0-9_\]]+\)?\.)?\[?([a-zA-Z0-9_]+)\]?", code_lower)
             primary_view_from_code = from_match.group(1) if from_match else None
             
-            # Scan for any known Views explicitly mentioned inside the procedure code
             for view_name in widoki_struktura.keys():
                 if view_name.lower() in code_lower:
-                    # Determine if this view is the designated primary driver (from the FROM clause)
                     is_primary = (primary_view_from_code and view_name.lower() == primary_view_from_code.lower())
                     edge_key = "primary_source" if is_primary else "joined_source"
-                    
-                    # Establish a dependency edge between the procedure and the view with the correct role tag
                     G.add_edge(proc_name, view_name, key=edge_key)
                     
-                    # Parse target output table using regular expressions if INSERT INTO exists
                     insert_match = re.search(r"insert\s+into\s+([a-zA-Z0-9_\.]+)", code_lower)
                     if insert_match:
                         target_table = insert_match.group(1).split(".")[-1].replace("[", "").replace("]", "")
@@ -135,7 +125,24 @@ def main():
     with col_explorer:
         st.markdown("### 🗄️ Object Explorer")
         search_term = st.text_input("🔍 Search box", placeholder=t["search_placeholder"]).lower()
-        st.markdown("💾 **"+ os.getenv("DB_NAME") +"**")
+        
+        # --- NEW ACTION COMPONENT: SMART RESET BUTTON ---
+        # Checks if there is any active selection to clear dynamically
+        has_selections = False
+        for key in st.session_state.keys():
+            if (key.startswith("chk_") or key.startswith("proc_")) and st.session_state[key] == True:
+                has_selections = True
+                break
+        
+        if has_selections:
+            # Displays a button to instantly flush the internal state memory parameters
+            if st.button("🔄 Clear Selection / Reset", use_container_width=True):
+                for key in list(st.session_state.keys()):
+                    if key.startswith("chk_") or key.startswith("proc_"):
+                        st.session_state[key] = False
+                st.rerun() # Refresh the screen immediately to reflect changes
+                
+        st.markdown("💾 **" + os.getenv("DB_NAME", "Database") + "**")
         
         wybrane_opcje_widokow = []
         wybrana_procedura = None
@@ -166,10 +173,11 @@ def main():
         with st.expander("📂 Procedures", expanded=proc_search_active):
             for proc_name in sorted(procedury_struktura.keys()):
                 if not search_term or search_term in proc_name.lower():
+                    # Restored to standard execution to avoid lockouts
                     if st.checkbox(f"⚙️ {proc_name}", key=f"proc_{proc_name}"):
                         wybrana_procedura = proc_name
 
-        # TREE NODE 3: CORPORATE VIEW (Retained empty structural node placeholder context)
+        # TREE NODE 3: CORPORATE VIEW
         with st.expander("📂 Corporate View", expanded=False):
             st.write("*Folder is empty*")
 
@@ -180,17 +188,15 @@ def main():
 
         # 4. SQL QUERY PIPELINE COMPUTATION BLOCKS
         # Case A: User selected a Stored Procedure to analyze instead of individual standalone views
-        if wybrana_procedura:
+        if wybrana_procedura and not wybrane_opcje_widokow:
             st.markdown(f"### ⚙️ {wybrana_procedura}")
             
-            # --- SECTION 1: RAW T-SQL DEFINITION (COLLAPSED BY DEFAULT) ---
             with st.expander("📄 Raw T-SQL Definition", expanded=False):
                 st.code(procedury_struktura[wybrana_procedura], language="sql")
             
             st.markdown("---")
-            st.markdown("#### 🔄 Data Flow & Lineage Graph")
+            st.markdown("#### Data Flow & Lineage Graph")
             
-            # Extract data mapping tokens from the NetworkX Graph
             primary_view = None
             joined_views = []
             target_tables = []
@@ -207,11 +213,9 @@ def main():
                     elif "joined_source" in relation_type:
                         joined_views.append(obj)
                         
-            # Fallback logic: If regex missed the FROM clause but views exist, assign the first one as primary
             if not primary_view and joined_views:
                 primary_view = joined_views.pop(0)
 
-            # Helper function to generate clean custom HTML card blocks with specific color borders
             def render_view_card(view_name, border_color, badge_text):
                 shared_keys = []
                 if G.has_node(view_name):
@@ -220,10 +224,9 @@ def main():
                             k_data = G.get_edge_data(view_name, neighbor)
                             if k_data and k_data.get('key'):
                                 shared_keys.append(k_data.get('key'))
-                
                 keys_str = f"Keys: {', '.join(list(set(shared_keys)))}" if shared_keys else "No explicit join keys"
-                
                 return f"""
+                <div style='background-color: #f8f9fa; border: 1px solid #dee2e6; 
                 <div style='background-color: #f8f9fa; border: 1px solid #dee2e6; 
                             border-left: 6px solid {border_color}; border-radius: 5px; 
                             padding: 12px; margin-bottom: 10px; box-shadow: 1px 1px 3px rgba(0,0,0,0.05);'>
@@ -233,96 +236,116 @@ def main():
                 </div>
                 """
 
-            # --- SECTION 2: THE ADAPTIVE GRAPHICAL VIEWS CONTAINER ---
-            st.markdown("<div style='text-align: center; font-weight: bold; margin-bottom: 5px;'>🔹 VIEWS FLOW</div>", unsafe_allow_html=True)
+            st.markdown("<div style='text-align: center; font-weight: bold; margin-bottom: 5px;'>VIEWS FLOW</div>", unsafe_allow_html=True)
             
-            # CASE 1: ONLY ONE SINGLE VIEW EXISTS (Center it perfectly)
             if primary_view and not joined_views:
                 v_col1, v_col2, v_col3 = st.columns(3)
-                with v_col2: # Render strictly inside the middle column container
-                    card_html = render_view_card(primary_view, "#9b59b6", "Primary View (FROM)")
-                    st.markdown(card_html, unsafe_allow_html=True)
+                with v_col2:
+                    st.markdown(render_view_card(primary_view, "#9b59b6", "Primary View (FROM)"), unsafe_allow_html=True)
                     
-            # CASE 2: MULTIPLE VIEWS EXIST (Primary on top-center, joined views nicely sized and colored below)
             elif primary_view and joined_views:
-                # Top tier: Primary View centered
                 vt_col1, vt_col2, vt_col3 = st.columns(3)
                 with vt_col2:
-                    card_html = render_view_card(primary_view, "#9b59b6", "Primary View (FROM)")
-                    st.markdown(card_html, unsafe_allow_html=True)
+                    st.markdown(render_view_card(primary_view, "#9b59b6", "Primary View (FROM)"), unsafe_allow_html=True)
                 
-                # Bottom tier: Fixed-size grid layout for joined views (using 3 columns to match the top view width)
                 sorted_joined = sorted(joined_views)
-                
-                # Iterate through views and display them in groups of 3 rows maximum
                 for i in range(0, len(sorted_joined), 3):
                     chunk = sorted_joined[i:i+3]
-                    grid_cols = st.columns(3) # Always create exactly 3 columns to lock the card width
-                    
+                    grid_cols = st.columns(3)
                     for idx, j_view in enumerate(chunk):
-                        with grid_cols[idx]: # Assign each view to its respective fixed-width column slot
-                            # Logic for Side-Borders:
-                            # Does this view share a direct key connection with our Primary Driver View?
-                            connects_to_primary = False
-                            if G.has_edge(j_view, primary_view):
-                                connects_to_primary = True
-                            
+                        with grid_cols[idx]:
+                            connects_to_primary = G.has_edge(j_view, primary_view)
                             if connects_to_primary:
-                                # MODIFICATION: Matches the exact same purple color as the Primary View
                                 card_html = render_view_card(j_view, "#9b59b6", "Connects to Primary")
                             else:
-                                # Indirect connection / connected to other views -> Orange border remains
                                 card_html = render_view_card(j_view, "#e67e22", "Connects to Secondary")
-                                
                             st.markdown(card_html, unsafe_allow_html=True)
-
             else:
                 st.info("No input source views detected.")
 
             st.markdown("<div style='text-align: center; font-size: 20px; color: #bdc3c7;'>⬇️</div>", unsafe_allow_html=True)
 
-            # --- SECTION 3: CORE PROCEDURE & TARGET DESTINATION BLOCKS ---
-            # Render lower architecture nodes centered under the views layout grid
             flow_col1, flow_col2, flow_col3 = st.columns(3)
-            
             with flow_col2:
-                # Central Procedure Identity Node Block
                 st.markdown(
                     f"""
                     <div style='background-color: #e8f4f8; border: 2px solid #3498db; text-align: center;
                                 border-radius: 5px; padding: 18px; box-shadow: 2px 2px 5px rgba(0,0,0,0.1); margin-top: 5px;'>
-                        <span style='font-size: 10px; color: #2980b9; font-weight: bold; text-transform: uppercase;'>⚙️ Stored Procedure</span><br>
+                        <span style='font-size: 10px; color: #2980b9; font-weight: bold; text-transform: uppercase;'>Stored Procedure</span><br>
                         <b style='color: #2c3e50; font-size: 15px;'>{wybrana_procedura}</b>
                     </div>
-                    """, 
-                    unsafe_allow_html=True
-                )
+                    """, unsafe_allow_html=True)
                 
                 st.markdown("<div style='text-align: center; font-size: 20px; color: #bdc3c7;'>⬇️</div>", unsafe_allow_html=True)
                 
-                # Centralized Destination Output Table Node Block
                 if target_tables:
                     for table in sorted(list(set(target_tables))):
                         st.markdown(
                             f"""
                             <div style='background-color: #f1f9f5; border: 1px solid #2ecc71; text-align: center;
                                         border-radius: 5px; padding: 18px; box-shadow: 1px 1px 3px rgba(0,0,0,0.05);'>
-                                <span style='font-size: 10px; color: #27ae60; font-weight: bold; text-transform: uppercase;'>💾 Target Table</span><br>
+                                <span style='font-size: 10px; color: #27ae60; font-weight: bold; text-transform: uppercase;'>Target Table</span><br>
                                 <b style='color: #2c3e50; font-size: 14px;'>🎯 {table}</b>
                             </div>
-                            """, 
-                            unsafe_allow_html=True
-                        )
+                            """, unsafe_allow_html=True)
                 else:
                     st.markdown(
                         """
                         <div style='background-color: #fff9db; border: 1px solid #f59f00; text-align: center;
                                     border-radius: 5px; padding: 15px; font-style: italic; color: #f59f00; font-size: 13px;'>
-                            ⚠️ No permanent output table detected.<br>(Pure SELECT or temp tables used)
+                            No permanent output table detected.<br>(Pure SELECT or temp tables used)
                         </div>
-                        """, 
-                        unsafe_allow_html=True
-                    )
+                        """, unsafe_allow_html=True)
+
+        # Case B: Standard operational views checkbox compilation query pipeline execution
+        elif wybrane_opcje_widokow:
+            mapowanie_wyboru = {}
+            potrzebne_widoki = set()
+            wybrane_kolumny_czyste = []
+            
+            for opcja in wybrane_opcje_widokow:
+                kolumna_czysta, widok_czysty = opcja.split(" (")
+                widok_czysty = widok_czysty.replace(")", "")
+                
+                mapowanie_wyboru[kolumna_czysta] = widok_czysty
+                potrzebne_widoki.add(widok_czysty)
+                wybrane_kolumny_czyste.append(kolumna_czysta)
+                
+            lista_widokow = list(potrzebne_widoki)
+            tabela_glowna = lista_widokow[0]
+            
+            select_parts = []
+            for k in wybrane_kolumny_czyste:
+                w = mapowanie_wyboru[k]
+                select_parts.append(f"    {get_alias(w)}.{k}")
+                
+            sql_select = "SELECT\n" + ",\n".join(select_parts)
+            sql_from = f"\nFROM {tabela_glowna} AS {get_alias(tabela_glowna)}"
+            sql_joins = ""
+            
+            for nastepny_widok in lista_widokow[1:]:
+                try:
+                    sciezka = nx.shortest_path(G, source=tabela_glowna, target=nastepny_widok)
+                    for i in range(len(sciezka) - 1):
+                        u = sciezka[i]
+                        v = sciezka[i+1]
+                        klucz_laczenia = G[u][v]['key']
+                        
+                        join_line = f"\nLEFT JOIN {v} AS {get_alias(v)} ON {get_alias(u)}.{klucz_laczenia} = {get_alias(v)}.{klucz_laczenia}"
+                        if join_line not in sql_joins:
+                            sql_joins += join_line
+                except nx.NetworkXNoPath:
+                    st.warning(t["no_path_warning"].format(nastepny_widok))
+
+            pelny_sql = sql_select + sql_from + sql_joins
+
+            st.markdown(t["result_header"])
+            st.code(pelny_sql, language="sql")
+            st.success(t["success_msg"])
+        
+        # Case C: Baseline default workspace environment state (No active parameters checked)
+        else:
+            st.info(t["info_msg"])
 
 # Dictionary helper containing interface strings for cleaner token grouping
 def get_translations(lang_code):
