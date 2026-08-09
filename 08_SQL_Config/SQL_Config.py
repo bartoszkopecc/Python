@@ -10,7 +10,7 @@ load_dotenv()
 
 def get_engine():
     # Pobranie bezpiecznych danych z systemu zamiast wpisywania ich na sztywno
-    driver = os.getenv("DB_DRIVER")
+    driver = os.getenv("DB_DRIVER") 
     server = os.getenv("DB_SERVER")
     database = os.getenv("DB_NAME")
     
