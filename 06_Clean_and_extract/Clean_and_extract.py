@@ -1,3 +1,8 @@
+import os
+import pandas as pd
+import re
+from clean_script import clean_and_extract_tables
+
 def clean_and_extract_tables(folder_path):
     print("\n--- Rozpoczynam czyszczenie, zliczanie i budowanie macierzy ---")
     
